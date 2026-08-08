@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TickTick Style Study Planner</title>
+  <style>
+    :root {
+      --bg-color: #f9fbfd;
+      --card-bg: #ffffff;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --border-color: #e2e8f0;
+      --primary: #6366f1;
+      --primary-light: #e0e7ff;
+      --mint-blue: #0ea5e9;
+      --mint-blue-hover: #0284c7;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body { background-color: var(--bg-color); color: var(--text-main); display: flex; height: 100vh; overflow: hidden; }
+
+    /* Auth Overlay */
+    #auth-overlay {
+      position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+      background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px);
+      display: flex; justify-content: center; align-items: center; z-index: 9999;
+    }
+    .auth-card {
+      background: #fff; padding: 30px; border-radius: 16px; width: 340px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.1); text-align: center;
+    }
+    .auth-card h2 { margin-bottom: 12px; font-size: 1.4rem; color: var(--text-main); }
+    .google-btn {
+      width: 100%; padding: 12px; background: #4285f4; color: white; border: none;
+      border-radius: 8px; font-weight: bold; cursor: pointer; transition: 0.2s;
+      display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 15px; font-size: 0.95rem;
+    }
+    .google-btn:hover { background: #3367d6; }
+
+    /* Sidebar Layout */
+    #sidebar {
+      width: 260px; background: var(--card-bg); border-right: 1px solid var(--border-color);
+      display: flex; flex-direction: column; padding: 20px; gap: 20px; flex-shrink: 0;
+    }
+    .user-profile {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-bottom: 15px; border-bottom: 1px solid var(--border-color);
+      position: relative;
+    }
+    .user-name-clickable {
+      font-weight: bold; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 6px; border-radius: 6px; transition: background 0.2s;
+      max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .user-name-clickable:hover { background: #f1f5f9; color: var(--primary); }
+    
+    /* User Profile Popover */
+    .profile-popover {
+      position: absolute; top: 40px; left: 0; background: white; border: 1px solid var(--border-color);
+      border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); display: none; flex-direction: column;
+      z-index: 100; min-width: 140px; overflow: hidden;
+    }
+    .profile-popover button {
+      padding: 10px 14px; border: none; background: transparent; text-align: left;
+      font-size: 0.85rem; cursor: pointer; color: #ef4444; font-weight: 600;
+    }
+    .profile-popover button:hover { background: #fef2f2; }
+
+    .nav-tabs { display: flex; flex-direction: column; gap: 8px; }
+    .nav-btn {
+      padding: 12px; border-radius: 10px; border: none; background: transparent;
+      text-align: left; font-size: 0.95rem; font-weight: 600; color: var(--text-muted);
+      cursor: pointer; display: flex; align-items: center; gap: 10px; transition: 0.2s;
+    }
+    .nav-btn.active, .nav-btn:hover { background: var(--primary-light); color: var(--primary); }
+
+    /* Folder Section */
+    .folder-section { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+    .folder-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; color: var(--text-muted); font-weight: bold; }
+    .folder-list { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+    .folder-item {
+      display: flex; justify-content: space-between; align-items: center; padding: 8px 10px;
+      border-radius: 8px; cursor: pointer; font-size: 0.9rem; transition: background 0.2s;
+    }
+    .folder-item:hover, .folder-item.active-filter { background: #f1f5f9; font-weight: bold; }
+    .folder-color-badge { width: 12px; height: 12px; border-radius: 50%; display: inline-block; margin-right: 8px; }
+
+    #main-content { flex: 1; overflow-y: auto; padding: 30px; display: flex; flex-direction: column; }
+    .tab-pane { display: none; height: 100%; flex-direction: column; gap: 20px; }
+    .tab-pane.active { display: flex; }
+
+    /* Components */
+    .card { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; }
+    .btn { padding: 8px 16px; border-radius: 8px; border: none; background: var(--primary); color: white; cursor: pointer; font-weight: 600; }
+    .btn-mint { background: var(--mint-blue); color: white; border: none; font-weight: bold; transition: 0.2s; }
+    .btn-mint:hover { background: var(--mint-blue-hover); }
+
+    /* Tab 1: Todos */
+    .folder-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .folder-pill {
+      display: inline-flex; align-items: center; padding: 6px 14px; border-radius: 20px;
+      font-size: 0.85rem; font-weight: 600; cursor: pointer; border: 2px solid transparent;
+      background: #f1f5f9; transition: 0.2s;
+    }
+    .folder-pill.selected { border-color: var(--primary); font-weight: bold; }
+
+    .todo-input-group { display: flex; gap: 10px; margin-bottom: 15px; }
+    .todo-input-group input {
+      flex: 1; padding: 12px; border: 1px solid var(--border-color); border-radius: 8px; outline: none; font-size: 0.95rem;
+    }
+    .todo-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    .todo-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px; border: 1px solid var(--border-color); border-radius: 8px; background: white;
+    }
+    .todo-item.completed span { text-decoration: line-through; color: var(--text-muted); }
+
+    /* Tab 2: Splitter */
+    .splitter-form { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group.full-width { grid-column: span 2; }
+    .form-group label { font-size: 0.85rem; font-weight: bold; color: var(--text-muted); }
+    .form-group input, .form-group select { padding: 10px; border: 1px solid var(--border-color); border-radius: 8px; }
+    
+    .day-checkboxes { display: flex; gap: 6px; flex-wrap: wrap; }
+    .day-checkboxes label {
+      font-size: 0.8rem; background: #f1f5f9; padding: 6px 10px; border-radius: 6px; cursor: pointer;
+      display: flex; align-items: center; gap: 4px;
+    }
+
+    /* Tab 3: Calendar Grid Layout */
+    .cal-container { display: flex; gap: 20px; height: 100%; }
+    .cal-main { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+    .cal-header { display: flex; justify-content: space-between; align-items: center; }
+    
+    .cal-grid-wrapper {
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px;
+      background: var(--border-color); border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; flex: 1;
+    }
+    .cal-day-header { background: #f8fafc; padding: 8px; text-align: center; font-weight: bold; font-size: 0.85rem; }
+    .cal-day-header.sat { color: #2563eb; }
+    .cal-day-header.sun { color: #dc2626; }
+    
+    .cal-recurring-header { background: #f1f5f9; min-height: 48px; padding: 4px; display: flex; flex-direction: column; gap: 3px; border-bottom: 1px solid var(--border-color); }
+    
+    .recurring-badge { background: #0284c7; color: white; padding: 2px 6px; border-radius: 4px; font-size: 0.7rem; font-weight: bold; text-align: center; cursor: pointer; transition: opacity 0.2s; }
+    .recurring-badge:hover { opacity: 0.8; }
+    
+    .weekly-badge { background: #64748b; color: white; padding: 2px 6px; border-radius: 4px; font-size: 0.7rem; font-weight: bold; text-align: center; cursor: pointer; transition: opacity 0.2s; }
+    .weekly-badge:hover { opacity: 0.8; }
+
+    .cal-cell { background: white; padding: 8px; min-height: 90px; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; flex: 1; }
+    .cal-cell-date { font-size:0.75rem; color:var(--text-muted); font-weight:bold; }
+    .cal-cell-date.sat { color: #2563eb; }
+    .cal-cell-date.sun { color: #dc2626; }
+
+    /* Calendar Event Item */
+    .cal-event-card {
+      padding: 5px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 600;
+      cursor: grab; user-select: none; box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .cal-event-card.completed {
+      text-decoration: line-through; opacity: 0.55;
+    }
+
+    /* Drawer Side Panel */
+    .cal-drawer {
+      width: 260px; background: white; border: 2px dashed var(--border-color); border-radius: 12px;
+      padding: 15px; display: flex; flex-direction: column; gap: 10px; transition: 0.2s;
+    }
+    .cal-drawer.drag-over { border-color: #ef4444; background: #fef2f2; }
+    
+    .draggable-todo {
+      padding: 10px; border-radius: 8px; background: #f8fafc; color: var(--text-main);
+      font-size: 0.85rem; font-weight: 600; cursor: grab; user-select: none; transition: 0.2s;
+      border: 1px solid var(--border-color);
+    }
+    .draggable-todo.scheduled { opacity: 0.45; background: #e2e8f0; color: var(--text-muted); }
+
+    /* Modal */
+    .modal {
+      position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+      background: rgba(0,0,0,0.4); display: none; justify-content: center; align-items: center; z-index: 10000;
+    }
+    .modal-card { background: white; padding: 24px; border-radius: 12px; width: 340px; display: flex; flex-direction: column; gap: 12px; }
+    .filter-chip {
+      display: inline-flex; align-items: center; gap: 6px; background: #e0f2fe; color: #0369a1;
+      padding: 4px 10px; border-radius: 12px; font-size: 0.8rem; font-weight: bold; margin-bottom: 10px;
+    }
+    .filter-chip button { border: none; background: none; color: #0369a1; cursor: pointer; font-size: 0.9rem; font-weight: bold; }
+    .auth-input { width: 100%; padding: 12px; border: 1px solid var(--border-color); border-radius: 8px; outline: none; font-size: 0.95rem; }
+  </style>
+
+  <!-- Firebase SDK Import -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getAuth, signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+    // 전달해주신 Firebase 발급 설정 정보
+    const firebaseConfig = {
+      apiKey: "AIzaSyBSM3fFdl51n_Mdq8HsTBzZ3Mx8SQTSaYE",
+      authDomain: "hhhhh-3976c.firebaseapp.com",
+      databaseURL: "https://hhhhh-3976c-default-rtdb.firebaseio.com",
+      projectId: "hhhhh-3976c",
+      storageBucket: "hhhhh-3976c.firebasestorage.app",
+      messagingSenderId: "694411580274",
+      appId: "1:694411580274:web:15934e2b558341a8be03eb",
+      measurementId: "G-CQD2MDQ5R3"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let currentUser = null;
+    let unsubscribeFirestore = null;
+
+    // Firebase Auth State Listener
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        currentUser = user;
+        document.getElementById('auth-overlay').style.display = 'none';
+        document.getElementById('user-display').innerText = (user.displayName || user.email.split('@')[0]) + ' ⚙️';
+
+        // Firestore 실시간 데이터 구독 (다른 기기 변경사항 실시간 수신)
+        unsubscribeFirestore = onSnapshot(doc(db, "users", user.uid), (docSnap) => {
+          if (docSnap.exists()) {
+            window.appData = docSnap.data();
+            if (!window.appData.recurringEvents) window.appData.recurringEvents = [];
+            if (!window.appData.weeklyEvents) window.appData.weeklyEvents = [];
+            if (!window.appData.folders || window.appData.folders.length === 0) {
+              window.appData.folders = [
+                { id: 'f1', name: '국어', color: '#fecaca' },
+                { id: 'f2', name: '수학', color: '#bfdbfe' }
+              ];
+            }
+          } else {
+            // 새 유저인 경우 데이터베이스 문서 초기화 생성
+            saveData();
+          }
+          window.initApp();
+        });
+      } else {
+        currentUser = null;
+        if (unsubscribeFirestore) unsubscribeFirestore();
+        document.getElementById('auth-overlay').style.display = 'flex';
+      }
+    });
+
+    // 구글 로그인 함수
+    window.loginWithGoogle = () => {
+      const provider = new GoogleAuthProvider();
+      signInWithPopup(auth, provider).catch(error => alert("로그인 실패: " + error.message));
+    };
+
+    // 로그아웃 함수
+    window.logout = () => {
+      signOut(auth);
+    };
+
+    // Firestore 데이터 저장 함수
+    window.saveData = async () => {
+      if (currentUser) {
+        try {
+          await setDoc(doc(db, "users", currentUser.uid), window.appData);
+        } catch (e) {
+          console.error("데이터 저장 오류:", e);
+        }
+      }
+    };
+  </script>
+</head>
+<body>
+
+  <!-- Auth Overlay (Google Login) -->
+  <div id="auth-overlay">
+    <div class="auth-card">
+      <h2>로그인</h2>
+      <p style="font-size:0.85rem; color:var(--text-muted);">구글 계정으로 로그인하여 기기 간 동기화를 시작하세요.</p>
+      <button class="google-btn" onclick="loginWithGoogle()">
+        <svg width="18" height="18" viewBox="0 0 18 18"><path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.616z"/><path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332z"/><path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58z"/></svg>
+        Google 계정으로 로그인
+      </button>
+    </div>
+  </div>
+
+  <!-- Recurring Event Modal -->
+  <div class="modal" id="recurring-modal">
+    <div class="modal-card">
+      <h3 id="modal-rec-title-label">반복 일정 추가</h3>
+      <input type="hidden" id="edit-rec-id" value="">
+      <input type="text" id="rec-title" class="auth-input" placeholder="일정 이름 (예: 수학학원)" style="margin:0;" onkeypress="handleRecKeyPress(event)">
+      <label style="font-size:0.8rem; font-weight:bold; color:var(--text-muted);">반복 요일 선택</label>
+      <div class="day-checkboxes">
+        <label><input type="checkbox" class="rec-day" value="1"> 월</label>
+        <label><input type="checkbox" class="rec-day" value="2"> 화</label>
+        <label><input type="checkbox" class="rec-day" value="3"> 수</label>
+        <label><input type="checkbox" class="rec-day" value="4"> 목</label>
+        <label><input type="checkbox" class="rec-day" value="5"> 금</label>
+        <label><input type="checkbox" class="rec-day" value="6"> 토</label>
+        <label><input type="checkbox" class="rec-day" value="0"> 일</label>
+      </div>
+      <div style="display:flex; gap:8px; margin-top:10px;">
+        <button class="btn" style="flex:1;" onclick="saveRecurringEvent()">저장</button>
+        <button class="btn" id="btn-delete-rec" style="flex:1; background:#ef4444; display:none;" onclick="deleteRecurringEvent()">삭제</button>
+        <button class="btn" style="flex:1; background:#94a3b8;" onclick="closeModal('recurring-modal')">취소</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Today's Special Weekly Event Modal -->
+  <div class="modal" id="weekly-modal">
+    <div class="modal-card">
+      <h3 id="modal-weekly-title-label">오늘의 일정 추가 (이번주 한정)</h3>
+      <input type="hidden" id="edit-weekly-id" value="">
+      <input type="text" id="weekly-title" class="auth-input" placeholder="일정 이름 (예: 보강 수업)" style="margin:0;" onkeypress="handleWeeklyKeyPress(event)">
+      <label style="font-size:0.8rem; font-weight:bold; color:var(--text-muted);">요일 선택 (다중 선택 가능)</label>
+      <div class="day-checkboxes">
+        <label><input type="checkbox" class="weekly-day" value="1"> 월</label>
+        <label><input type="checkbox" class="weekly-day" value="2"> 화</label>
+        <label><input type="checkbox" class="weekly-day" value="3"> 수</label>
+        <label><input type="checkbox" class="weekly-day" value="4"> 목</label>
+        <label><input type="checkbox" class="weekly-day" value="5"> 금</label>
+        <label><input type="checkbox" class="weekly-day" value="6"> 토</label>
+        <label><input type="checkbox" class="weekly-day" value="0"> 일</label>
+      </div>
+      <div style="display:flex; gap:8px; margin-top:10px;">
+        <button class="btn" style="flex:1; background:#64748b;" onclick="saveWeeklyEvent()">저장</button>
+        <button class="btn" id="btn-delete-weekly" style="flex:1; background:#ef4444; display:none;" onclick="deleteWeeklyEventFromModal()">삭제</button>
+        <button class="btn" style="flex:1; background:#94a3b8;" onclick="closeModal('weekly-modal')">취소</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sidebar -->
+  <div id="sidebar">
+    <div class="user-profile">
+      <div>
+        <div style="font-size: 0.75rem; color: var(--text-muted);">환영합니다!</div>
+        <div class="user-name-clickable" id="user-display" onclick="toggleProfilePopover(event)">Student ⚙️</div>
+        
+        <!-- Profile Menu Popover -->
+        <div class="profile-popover" id="profile-popover">
+          <button onclick="resetUserData()">🔄 데이터 초기화</button>
+        </div>
+      </div>
+      <button onclick="logout()" style="border:none; background:none; color:var(--text-muted); cursor:pointer; font-size:0.8rem;">로그아웃</button>
+    </div>
+
+    <nav class="nav-tabs">
+      <button class="nav-btn active" onclick="switchTab('tab-todo', this)">📝 투두리스트</button>
+      <button class="nav-btn" onclick="switchTab('tab-split', this)">⚡ 분량 자동 분배기</button>
+      <button class="nav-btn" onclick="switchTab('tab-cal', this)">📅 캘린더 / 타임테이블</button>
+    </nav>
+
+    <div class="folder-section">
+      <div class="folder-header">
+        <span>폴더 목록 (<span id="folder-count">0</span>/10)</span>
+        <button onclick="addFolder()" style="border:none; background:none; color:var(--primary); font-weight:bold; cursor:pointer;">+ 추가</button>
+      </div>
+      <ul class="folder-list" id="folder-list"></ul>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div id="main-content">
+
+    <!-- Tab 1: Todos -->
+    <div id="tab-todo" class="tab-pane active">
+      <h2>투두리스트</h2>
+      <div class="card">
+        <div id="active-filter-badge" style="display:none;"></div>
+        <div class="folder-pills" id="todo-folder-pills"></div>
+        <div class="todo-input-group">
+          <input type="text" id="todo-text" placeholder="할 일을 입력하고 Enter를 누르세요 (예: 수학 고쟁이)" onkeypress="handleTodoKeyPress(event)">
+          <button class="btn" onclick="addTodo()">추가</button>
+        </div>
+        <ul class="todo-list" id="todo-item-list"></ul>
+      </div>
+    </div>
+
+    <!-- Tab 2: Auto Splitter -->
+    <div id="tab-split" class="tab-pane">
+      <h2>시험기간 공부분량 자동 분배기</h2>
+      <div class="card splitter-form">
+        <div class="form-group">
+          <label>과목/폴더 선택</label>
+          <select id="split-folder-select" onchange="updateSplitTodoDropdown()"></select>
+        </div>
+
+        <div class="form-group">
+          <label>분배할 교재/인강 선택</label>
+          <input type="text" id="split-task-name" placeholder="예: 수학 고쟁이, 영어 단어" list="todo-suggestions" onkeypress="handleSplitKeyPress(event)">
+          <datalist id="todo-suggestions"></datalist>
+        </div>
+
+        <div class="form-group">
+          <label>공부 범위 유형</label>
+          <select id="split-type">
+            <option value="page">교재 (페이지 수)</option>
+            <option value="lecture">인강 (강의 수)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>시작 번호 (p / 강)</label>
+          <input type="number" id="split-start" value="1" onkeypress="handleSplitKeyPress(event)">
+        </div>
+        <div class="form-group">
+          <label>종료 번호 (p / 강)</label>
+          <input type="number" id="split-end" value="100" onkeypress="handleSplitKeyPress(event)">
+        </div>
+        <div class="form-group">
+          <label>목표 기간 (일수)</label>
+          <input type="number" id="split-days" value="5" onkeypress="handleSplitKeyPress(event)">
+        </div>
+
+        <!-- Exclusion Days -->
+        <div class="form-group full-width">
+          <label>제외할 요일 (쉬는 날)</label>
+          <div class="day-checkboxes">
+            <label><input type="checkbox" class="ex-day" value="1"> 월</label>
+            <label><input type="checkbox" class="ex-day" value="2"> 화</label>
+            <label><input type="checkbox" class="ex-day" value="3"> 수</label>
+            <label><input type="checkbox" class="ex-day" value="4"> 목</label>
+            <label><input type="checkbox" class="ex-day" value="5"> 금</label>
+            <label><input type="checkbox" class="ex-day" value="6"> 토</label>
+            <label><input type="checkbox" class="ex-day" value="0"> 일</label>
+          </div>
+        </div>
+
+        <!-- Weighted Days -->
+        <div class="form-group full-width">
+          <label>가중치를 둘 날 (더 많이 배분할 요일 - 2배 분량)</label>
+          <div class="day-checkboxes">
+            <label><input type="checkbox" class="weight-day" value="1"> 월</label>
+            <label><input type="checkbox" class="weight-day" value="2"> 화</label>
+            <label><input type="checkbox" class="weight-day" value="3"> 수</label>
+            <label><input type="checkbox" class="weight-day" value="4"> 목</label>
+            <label><input type="checkbox" class="weight-day" value="5"> 금</label>
+            <label><input type="checkbox" class="weight-day" value="6"> 토</label>
+            <label><input type="checkbox" class="weight-day" value="0"> 일</label>
+          </div>
+        </div>
+
+        <div style="grid-column: span 2;">
+          <button class="btn btn-mint" style="width: 100%; padding: 12px; font-size:1rem;" onclick="calculateAndGenerateSplit()">자동 분량 분배 및 투두 추가</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 3: Calendar -->
+    <div id="tab-cal" class="tab-pane">
+      <div class="cal-container">
+        <div class="cal-main">
+          <div class="cal-header">
+            <h3>주간 캘린더 (월 ~ 일)</h3>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <button class="btn" style="background:#10b981;" onclick="openModal('recurring-modal')">+ 반복 일정</button>
+              <button class="btn" style="background:#64748b;" onclick="openModal('weekly-modal')">+ 오늘의 일정</button>
+              <button class="btn" style="background:#3b82f6;" onclick="goToThisWeek()">이번주</button>
+              <button class="btn" onclick="renderCalendar('prev')">&lt;</button>
+              <span id="cal-month-label" style="font-weight: bold; margin: 0 5px;"></span>
+              <button class="btn" onclick="renderCalendar('next')">&gt;</button>
+            </div>
+          </div>
+          
+          <div class="cal-grid-wrapper" id="calendar-grid"></div>
+        </div>
+
+        <!-- Right Side Drawer -->
+        <div class="cal-drawer" id="cal-drawer" ondragover="allowDrop(event)" ondragenter="this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="dropToCancel(event)">
+          <h4>할 일 목록</h4>
+          <p style="font-size:0.75rem; color:var(--text-muted);">캘린더로 드래그하여 배치 / 이 영역으로 끌어와 배치 취소</p>
+          <div id="drawer-todo-list" style="display:flex; flex-direction:column; gap:8px; overflow-y:auto; flex:1;"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    let selectedFolderId = 'f1';
+    let filterFolderId = null;
+
+    const pastelPalette = ['#fecaca', '#fed7aa', '#fef08a', '#bbf7d0', '#bfdbfe', '#e9d5ff', '#fbcfe8', '#ddd6fe', '#c7d2fe', '#bae6fd'];
+
+    // 글로벌 데이터 객체
+    window.appData = {
+      folders: [
+        { id: 'f1', name: '국어', color: '#fecaca' },
+        { id: 'f2', name: '수학', color: '#bfdbfe' }
+      ],
+      todos: [],
+      calendarEvents: [],
+      recurringEvents: [],
+      weeklyEvents: []
+    };
+
+    window.onload = function() {
+      // 외부 클릭 시 프로필 팝오버 닫기
+      window.addEventListener('click', function(e) {
+        const popover = document.getElementById('profile-popover');
+        if (popover && !e.target.closest('.user-profile')) {
+          popover.style.display = 'none';
+        }
+      });
+    };
+
+    function toggleProfilePopover(e) {
+      e.stopPropagation();
+      const popover = document.getElementById('profile-popover');
+      popover.style.display = popover.style.display === 'flex' ? 'none' : 'flex';
+    }
+
+    function resetUserData() {
+      if (confirm('정말로 모든 투두리스트, 캘린더, 일정 데이터를 초기화하시겠습니까? 이 작업은 되돌릴 수 없습니다.')) {
+        window.appData.todos = [];
+        window.appData.calendarEvents = [];
+        window.appData.recurringEvents = [];
+        window.appData.weeklyEvents = [];
+        window.saveData();
+        initApp();
+        document.getElementById('profile-popover').style.display = 'none';
+        alert('모든 데이터가 성공적으로 초기화되었습니다.');
+      }
+    }
+
+    function switchTab(tabId, btn) {
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(tabId).classList.add('active');
+      btn.classList.add('active');
+      if (tabId === 'tab-cal') renderCalendar();
+      if (tabId === 'tab-split') updateSplitTodoDropdown();
+    }
+
+    // Modal Helpers
+    function openModal(modalId, editId = null) {
+      const modal = document.getElementById(modalId);
+
+      if (modalId === 'recurring-modal') {
+        const titleLabel = document.getElementById('modal-rec-title-label');
+        const deleteBtn = document.getElementById('btn-delete-rec');
+        document.querySelectorAll('.rec-day').forEach(cb => cb.checked = false);
+
+        if (editId) {
+          const item = window.appData.recurringEvents.find(r => r.id === editId);
+          if (item) {
+            document.getElementById('edit-rec-id').value = item.id;
+            document.getElementById('rec-title').value = item.title;
+            item.days.forEach(d => {
+              const cb = document.querySelector(`.rec-day[value="${d}"]`);
+              if (cb) cb.checked = true;
+            });
+            titleLabel.innerText = '반복 일정 수정';
+            deleteBtn.style.display = 'inline-block';
+          }
+        } else {
+          document.getElementById('edit-rec-id').value = '';
+          document.getElementById('rec-title').value = '';
+          titleLabel.innerText = '반복 일정 추가';
+          deleteBtn.style.display = 'none';
+        }
+      } 
+      else if (modalId === 'weekly-modal') {
+        const titleLabel = document.getElementById('modal-weekly-title-label');
+        const deleteBtn = document.getElementById('btn-delete-weekly');
+        document.querySelectorAll('.weekly-day').forEach(cb => cb.checked = false);
+
+        if (editId) {
+          const item = window.appData.weeklyEvents.find(w => w.id === editId);
+          if (item) {
+            document.getElementById('edit-weekly-id').value = item.id;
+            document.getElementById('weekly-title').value = item.title;
+            const daysArr = Array.isArray(item.days) ? item.days : [item.day];
+            daysArr.forEach(d => {
+              const cb = document.querySelector(`.weekly-day[value="${d}"]`);
+              if (cb) cb.checked = true;
+            });
+            titleLabel.innerText = '오늘의 일정 수정 (이번주 한정)';
+            deleteBtn.style.display = 'inline-block';
+          }
+        } else {
+          document.getElementById('edit-weekly-id').value = '';
+          document.getElementById('weekly-title').value = '';
+          titleLabel.innerText = '오늘의 일정 추가 (이번주 한정)';
+          deleteBtn.style.display = 'none';
+        }
+      }
+
+      modal.style.display = 'flex';
+    }
+
+    function closeModal(modalId) { document.getElementById(modalId).style.display = 'none'; }
+
+    // Recurring Events
+    function handleRecKeyPress(e) { if (e.key === 'Enter') saveRecurringEvent(); }
+
+    function saveRecurringEvent() {
+      const editId = document.getElementById('edit-rec-id').value;
+      const title = document.getElementById('rec-title').value.trim();
+      const selectedDays = Array.from(document.querySelectorAll('.rec-day:checked')).map(cb => parseInt(cb.value));
+
+      if (!title) return alert('일정 이름을 입력해주세요.');
+      if (selectedDays.length === 0) return alert('최소 하나의 요일을 선택해주세요.');
+
+      if (editId) {
+        const item = window.appData.recurringEvents.find(r => r.id === editId);
+        if (item) {
+          item.title = title;
+          item.days = selectedDays;
+        }
+      } else {
+        window.appData.recurringEvents.push({
+          id: 'r_' + Date.now(),
+          title: title,
+          days: selectedDays
+        });
+      }
+
+      window.saveData();
+      closeModal('recurring-modal');
+      renderCalendar();
+    }
+
+    function deleteRecurringEvent() {
+      const editId = document.getElementById('edit-rec-id').value;
+      if (editId && confirm('이 반복 일정을 삭제하시겠습니까?')) {
+        window.appData.recurringEvents = window.appData.recurringEvents.filter(r => r.id !== editId);
+        window.saveData();
+        closeModal('recurring-modal');
+        renderCalendar();
+      }
+    }
+
+    // Weekly Event
+    function handleWeeklyKeyPress(e) { if (e.key === 'Enter') saveWeeklyEvent(); }
+
+    function getMondayDate(d) {
+      const date = new Date(d);
+      const day = date.getDay();
+      const diff = date.getDate() - day + (day === 0 ? -6 : 1);
+      date.setDate(diff);
+      return date.toISOString().split('T')[0];
+    }
+
+    function saveWeeklyEvent() {
+      const editId = document.getElementById('edit-weekly-id').value;
+      const title = document.getElementById('weekly-title').value.trim();
+      const selectedDays = Array.from(document.querySelectorAll('.weekly-day:checked')).map(cb => parseInt(cb.value));
+
+      if (!title) return alert('일정 이름을 입력하세요.');
+      if (selectedDays.length === 0) return alert('최소 하나의 요일을 선택해주세요.');
+
+      const currentMondayStr = getMondayDate(currentDate);
+
+      if (editId) {
+        const item = window.appData.weeklyEvents.find(w => w.id === editId);
+        if (item) {
+          item.title = title;
+          item.days = selectedDays;
+        }
+      } else {
+        window.appData.weeklyEvents.push({
+          id: 'w_' + Date.now(),
+          weekMonday: currentMondayStr,
+          days: selectedDays,
+          title: title
+        });
+      }
+
+      window.saveData();
+      closeModal('weekly-modal');
+      renderCalendar();
+    }
+
+    function deleteWeeklyEventFromModal() {
+      const editId = document.getElementById('edit-weekly-id').value;
+      if (editId && confirm('이 오늘의 일정을 삭제하시겠습니까?')) {
+        window.appData.weeklyEvents = window.appData.weeklyEvents.filter(w => w.id !== editId);
+        window.saveData();
+        closeModal('weekly-modal');
+        renderCalendar();
+      }
+    }
+
+    // Folders
+    function renderFolders() {
+      const list = document.getElementById('folder-list');
+      const pills = document.getElementById('todo-folder-pills');
+      const select2 = document.getElementById('split-folder-select');
+      
+      list.innerHTML = '';
+      pills.innerHTML = '';
+      select2.innerHTML = '';
+
+      document.getElementById('folder-count').innerText = window.appData.folders.length;
+
+      if (!window.appData.folders.some(f => f.id === selectedFolderId) && window.appData.folders.length > 0) {
+        selectedFolderId = window.appData.folders[0].id;
+      }
+
+      window.appData.folders.forEach(f => {
+        const isFilterActive = filterFolderId === f.id ? 'active-filter' : '';
+        list.innerHTML += `
+          <li class="folder-item ${isFilterActive}" onclick="filterByFolder('${f.id}')">
+            <span><span class="folder-color-badge" style="background:${f.color}"></span>${f.name}</span>
+            <button onclick="deleteFolder(event, '${f.id}')" style="border:none; background:none; color:#ef4444; cursor:pointer;">×</button>
+          </li>`;
+
+        const isSel = f.id === selectedFolderId ? 'selected' : '';
+        pills.innerHTML += `
+          <div class="folder-pill ${isSel}" onclick="selectFolderPill('${f.id}')" style="background:${f.color}33;">
+            <span class="folder-color-badge" style="background:${f.color}"></span> ${f.name}
+          </div>`;
+
+        select2.innerHTML += `<option value="${f.id}">${f.name}</option>`;
+      });
+    }
+
+    function filterByFolder(folderId) {
+      filterFolderId = (filterFolderId === folderId) ? null : folderId;
+      renderFolders();
+      renderTodos();
+    }
+
+    function clearFolderFilter() {
+      filterFolderId = null;
+      renderFolders();
+      renderTodos();
+    }
+
+    function selectFolderPill(folderId) {
+      selectedFolderId = folderId;
+      renderFolders();
+    }
+
+    function addFolder() {
+      if (window.appData.folders.length >= 10) return alert('폴더는 최대 10개까지 생성할 수 있습니다.');
+      const name = prompt('폴더 이름을 입력하세요:');
+      if (!name) return;
+
+      const usedColors = window.appData.folders.map(f => f.color);
+      const availableColor = pastelPalette.find(c => !usedColors.includes(c)) || pastelPalette[Math.floor(Math.random() * pastelPalette.length)];
+
+      const newId = 'f_' + Date.now();
+      window.appData.folders.push({ id: newId, name, color: availableColor });
+      selectedFolderId = newId;
+      window.saveData();
+      renderFolders();
+    }
+
+    function deleteFolder(e, id) {
+      e.stopPropagation();
+      window.appData.folders = window.appData.folders.filter(f => f.id !== id);
+      if (filterFolderId === id) filterFolderId = null;
+      window.saveData();
+      renderFolders();
+      renderTodos();
+    }
+
+    // Todos
+    function handleTodoKeyPress(e) { if (e.key === 'Enter') addTodo(); }
+
+    function renderTodos() {
+      const list = document.getElementById('todo-item-list');
+      const drawerList = document.getElementById('drawer-todo-list');
+      const filterBadgeContainer = document.getElementById('active-filter-badge');
+      list.innerHTML = '';
+      drawerList.innerHTML = '';
+
+      if (filterFolderId) {
+        const f = window.appData.folders.find(folder => folder.id === filterFolderId);
+        const folderName = f ? f.name : '';
+        filterBadgeContainer.style.display = 'block';
+        filterBadgeContainer.innerHTML = `
+          <div class="filter-chip">
+            <span>📂 '${folderName}' 폴더 보는 중</span>
+            <button onclick="clearFolderFilter()">✕ 전체 보기</button>
+          </div>`;
+      } else {
+        filterBadgeContainer.style.display = 'none';
+      }
+
+      const scheduledTodoIds = new Set(window.appData.calendarEvents.map(e => e.todoId));
+
+      const todosToDisplay = filterFolderId 
+        ? window.appData.todos.filter(t => t.folderId === filterFolderId)
+        : window.appData.todos;
+
+      todosToDisplay.forEach(t => {
+        const folder = window.appData.folders.find(f => f.id === t.folderId);
+        const folderColor = folder ? folder.color : '#e2e8f0';
+
+        list.innerHTML += `
+          <li class="todo-item ${t.completed ? 'completed' : ''}">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <input type="checkbox" ${t.completed ? 'checked' : ''} onclick="toggleTodo('${t.id}')">
+              <span class="folder-color-badge" style="background:${folderColor}"></span>
+              <span>${t.title}</span>
+            </div>
+            <button onclick="deleteTodo('${t.id}')" style="border:none; background:none; color:var(--text-muted); cursor:pointer;">삭제</button>
+          </li>`;
+
+        if (!t.completed) {
+          const isScheduled = scheduledTodoIds.has(t.id);
+          const scheduledClass = isScheduled ? 'scheduled' : '';
+          const scheduledBadge = isScheduled ? ' ✓' : '';
+
+          drawerList.innerHTML += `
+            <div class="draggable-todo ${scheduledClass}" draggable="true" ondragstart="dragNewTodo(event, '${t.id}')" style="border-left: 4px solid ${folderColor}">
+              ${t.title}${scheduledBadge}
+            </div>`;
+        }
+      });
+    }
+
+    function addTodo() {
+      const input = document.getElementById('todo-text');
+      if (!input.value.trim()) return;
+
+      window.appData.todos.push({
+        id: 't_' + Date.now(),
+        title: input.value.trim(),
+        folderId: selectedFolderId,
+        completed: false
+      });
+      input.value = '';
+      window.saveData();
+      renderTodos();
+    }
+
+    function toggleTodo(id) {
+      const todo = window.appData.todos.find(t => t.id === id);
+      if (todo) {
+        todo.completed = !todo.completed;
+        window.saveData();
+        renderTodos();
+        renderCalendar();
+      }
+    }
+
+    function deleteTodo(id) {
+      window.appData.todos = window.appData.todos.filter(t => t.id !== id);
+      window.appData.calendarEvents = window.appData.calendarEvents.filter(e => e.todoId !== id);
+      window.saveData();
+      renderTodos();
+      renderCalendar();
+    }
+
+    // Splitter Functions
+    function handleSplitKeyPress(e) { if (e.key === 'Enter') calculateAndGenerateSplit(); }
+
+    function updateSplitTodoDropdown() {
+      const folderId = document.getElementById('split-folder-select').value;
+      const datalist = document.getElementById('todo-suggestions');
+      datalist.innerHTML = '';
+      
+      const filtered = window.appData.todos.filter(t => t.folderId === folderId);
+      filtered.forEach(t => {
+        datalist.innerHTML += `<option value="${t.title}">`;
+      });
+    }
+
+    function calculateAndGenerateSplit() {
+      const folderId = document.getElementById('split-folder-select').value;
+      const taskName = document.getElementById('split-task-name').value.trim() || '공부 계획';
+      const type = document.getElementById('split-type').value;
+      const start = parseInt(document.getElementById('split-start').value);
+      const end = parseInt(document.getElementById('split-end').value);
+      const days = parseInt(document.getElementById('split-days').value);
+
+      if (start >= end) return alert('종료 번호가 시작 번호보다 커야 합니다.');
+
+      const excludedDays = Array.from(document.querySelectorAll('.ex-day:checked')).map(cb => parseInt(cb.value));
+      const weightedDays = Array.from(document.querySelectorAll('.weight-day:checked')).map(cb => parseInt(cb.value));
+
+      let activeDaysCount = 0;
+      let dayWeights = [];
+      let today = new Date();
+
+      for (let i = 0; i < days; i++) {
+        let d = new Date(today);
+        d.setDate(today.getDate() + i);
+        let dayOfWeek = d.getDay();
+
+        if (excludedDays.includes(dayOfWeek)) continue;
+
+        let weight = weightedDays.includes(dayOfWeek) ? 2 : 1;
+        dayWeights.push({ dayIndex: i + 1, weight: weight });
+        activeDaysCount += weight;
+      }
+
+      if (dayWeights.length === 0) return alert('모든 요일이 제외되어 배분할 수 없습니다.');
+
+      const totalAmount = end - start + 1;
+      const basePerWeight = totalAmount / activeDaysCount;
+      const unit = type === 'page' ? 'p' : '강';
+
+      let currentStart = start;
+      dayWeights.forEach((dw, idx) => {
+        let dayPortion = Math.round(basePerWeight * dw.weight);
+        if (idx === dayWeights.length - 1) dayPortion = end - currentStart + 1;
+
+        let currentEnd = Math.min(currentStart + dayPortion - 1, end);
+        if (currentStart <= end) {
+          window.appData.todos.push({
+            id: 't_' + Date.now() + '_' + idx,
+            title: `${taskName} [${dw.dayIndex}일차] ${currentStart}${unit} ~ ${currentEnd}${unit}`,
+            folderId: folderId,
+            completed: false
+          });
+          currentStart = currentEnd + 1;
+        }
+      });
+
+      window.saveData();
+      renderTodos();
+      alert(`'${taskName}'의 공부 분량이 자동으로 생성되었습니다!`);
+      switchTab('tab-todo', document.querySelectorAll('.nav-btn')[0]);
+    }
+
+    // Calendar
+    let currentDate = new Date();
+
+    function goToThisWeek() {
+      currentDate = new Date();
+      renderCalendar();
+    }
+
+    function renderCalendar(direction) {
+      if (direction === 'prev') currentDate.setDate(currentDate.getDate() - 7);
+      if (direction === 'next') currentDate.setDate(currentDate.getDate() + 7);
+
+      const grid = document.getElementById('calendar-grid');
+      grid.innerHTML = '';
+
+      const monday = new Date(currentDate);
+      const day = monday.getDay();
+      const diff = monday.getDate() - day + (day === 0 ? -6 : 1);
+      monday.setDate(diff);
+      const currentMondayStr = monday.toISOString().split('T')[0];
+
+      document.getElementById('cal-month-label').innerText = `${monday.getFullYear()}년 ${monday.getMonth() + 1}월`;
+
+      const dayNames = ['월', '화', '수', '목', '금', '토', '일'];
+      const dayIndices = [1, 2, 3, 4, 5, 6, 0];
+
+      // 1. Day Headers
+      dayNames.forEach((d, idx) => {
+        let colorClass = '';
+        if (idx === 5) colorClass = 'sat';
+        if (idx === 6) colorClass = 'sun';
+        grid.innerHTML += `<div class="cal-day-header ${colorClass}">${d}</div>`;
+      });
+
+      // 2. Schedule Header Space
+      dayIndices.forEach(dayIdx => {
+        const recurringList = window.appData.recurringEvents.filter(r => r.days.includes(dayIdx));
+        
+        const weeklyList = window.appData.weeklyEvents.filter(w => {
+          if (w.weekMonday !== currentMondayStr) return false;
+          if (Array.isArray(w.days)) return w.days.includes(dayIdx);
+          return w.day === dayIdx;
+        });
+
+        let recHtml = recurringList.map(r => `
+          <div class="recurring-badge" onclick="openModal('recurring-modal', '${r.id}')" title="클릭하여 수정/삭제">${r.title}</div>
+        `).join('');
+
+        let weeklyHtml = weeklyList.map(w => `
+          <div class="weekly-badge" onclick="openModal('weekly-modal', '${w.id}')" title="클릭하여 수정/삭제">${w.title}</div>
+        `).join('');
+
+        grid.innerHTML += `<div class="cal-recurring-header">${recHtml}${weeklyHtml}</div>`;
+      });
+
+      // 3. Date Cells & Calendar Events
+      for (let i = 0; i < 7; i++) {
+        const dateCell = new Date(monday);
+        dateCell.setDate(monday.getDate() + i);
+        const dateStr = dateCell.toISOString().split('T')[0];
+        const dayOfWeek = dateCell.getDay();
+
+        let dateColorClass = '';
+        if (dayOfWeek === 6) dateColorClass = 'sat';
+        if (dayOfWeek === 0) dateColorClass = 'sun';
+
+        const events = window.appData.calendarEvents.filter(e => e.date === dateStr);
+
+        let eventHtml = events.map(e => {
+          const parentTodo = window.appData.todos.find(t => t.id === e.todoId);
+          const isCompleted = parentTodo ? parentTodo.completed : false;
+          const completedClass = isCompleted ? 'completed' : '';
+
+          return `
+            <div class="cal-event-card ${completedClass}" draggable="true" ondragstart="dragCalendarEvent(event, '${e.id}')" style="background:${e.color || '#e0e7ff'};">
+              ${e.title}
+            </div>`;
+        }).join('');
+
+        grid.innerHTML += `
+          <div class="cal-cell" ondragover="allowDrop(event)" ondrop="dropToCell(event, '${dateStr}')">
+            <span class="cal-cell-date ${dateColorClass}">${dateCell.getDate()}일</span>
+            ${eventHtml}
+          </div>`;
+      }
+
+      renderTodos();
+    }
+
+    // Drag and Drop Logic
+    function allowDrop(ev) { ev.preventDefault(); }
+
+    function dragNewTodo(ev, todoId) {
+      ev.dataTransfer.setData("type", "NEW_TODO");
+      ev.dataTransfer.setData("todoId", todoId);
+    }
+
+    function dragCalendarEvent(ev, eventId) {
+      ev.dataTransfer.setData("type", "MOVE_EVENT");
+      ev.dataTransfer.setData("eventId", eventId);
+    }
+
+    function dropToCell(ev, targetDateStr) {
+      ev.preventDefault();
+      const type = ev.dataTransfer.getData("type");
+
+      if (type === "NEW_TODO") {
+        const todoId = ev.dataTransfer.getData("todoId");
+        const todo = window.appData.todos.find(t => t.id === todoId);
+        const folder = window.appData.folders.find(f => f.id === todo.folderId);
+
+        if (todo) {
+          window.appData.calendarEvents.push({
+            id: 'e_' + Date.now(),
+            todoId: todo.id,
+            title: todo.title,
+            date: targetDateStr,
+            color: folder ? folder.color : '#e0e7ff'
+          });
+        }
+      } else if (type === "MOVE_EVENT") {
+        const eventId = ev.dataTransfer.getData("eventId");
+        const calEvent = window.appData.calendarEvents.find(e => e.id === eventId);
+        if (calEvent) {
+          calEvent.date = targetDateStr;
+        }
+      }
+
+      window.saveData();
+      renderCalendar();
+    }
+
+    function dropToCancel(ev) {
+      ev.preventDefault();
+      document.getElementById('cal-drawer').classList.remove('drag-over');
+      const type = ev.dataTransfer.getData("type");
+
+      if (type === "MOVE_EVENT") {
+        const eventId = ev.dataTransfer.getData("eventId");
+        window.appData.calendarEvents = window.appData.calendarEvents.filter(e => e.id !== eventId);
+        window.saveData();
+        renderCalendar();
+      }
+    }
+
+    function initApp() {
+      renderFolders();
+      renderTodos();
+      renderCalendar();
+    }
+
+    window.initApp = initApp;
+  </script>
+</body>
+</html>
